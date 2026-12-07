@@ -1,0 +1,16 @@
+[theme]
+base = "light"
+primaryColor = "#4B42BA"
+backgroundColor = "#F5F6FA"
+secondaryBackgroundColor = "#F3F4F9"
+textColor = "#1C2541"
+font = "sans serif"
+baseRadius = "medium"
+buttonRadius = "medium"
+showWidgetBorder = true
+
+[browser]
+gatherUsageStats = false
+
+[server]
+fileWatcherType = "none"
