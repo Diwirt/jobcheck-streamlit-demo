@@ -17,11 +17,11 @@ EXPERIENCE = (
     "Executive", "Not Applicable",
 )
 METRICS = {
-    "Average precision": "Average Precision",
-    "F1 score": "F1-score",
-    "Precision": "Precision",
-    "Recall": "Recall",
-    "ROC-AUC": "ROC-AUC",
+    "Average precision": ("Average Precision", "Summarizes precision across levels of recall."),
+    "F1 score": ("F1-score", "Balances precision and recall in a single score."),
+    "Precision": ("Precision", "Of the ads flagged, how many were fraudulent?"),
+    "Recall": ("Recall", "Of all fraudulent ads, how many were flagged?"),
+    "ROC-AUC": ("ROC-AUC", "Measures how well the model ranks fraudulent ads above legitimate ones."),
 }
 LOG = logging.getLogger(__name__)
 
@@ -49,23 +49,20 @@ def load_posting(posting):
     st.session_state.pop("last_analysis", None)
 
 
-def show_hero():
+def show_header():
     st.html(
-        '<header class="topline"><span class="brand"><i class="brand-mark" aria-hidden="true"></i>'
-        '<span>JobCheck</span></span><span class="project-name">EMSCAD project demo</span></header>'
-        '<section class="hero" aria-labelledby="page-title">'
-        '<div class="hero-copy"><h1 id="page-title">Fake job ad detector</h1>'
-        '<p>Score a job posting with DistilBERT and LightGBM, then see how the models '
-        'performed on the EMSCAD dataset.</p></div>'
-        '<div class="hero-graphic" aria-hidden="true"><div class="orbit"><i></i><i></i></div></div>'
-        '</section>'
+        '<header class="app-header">'
+        '<div class="masthead"><strong>JobCheck</strong><span>EMSCAD research demo</span></div>'
+        '<h1>Fake job ad detector</h1>'
+        '<p>Screen a job posting with DistilBERT and LightGBM.</p>'
+        '</header>'
     )
 
 
 def form():
     with st.container(key="posting_card"):
-        st.html('<h2 class="card-title">Job posting</h2>')
-        st.caption("Start with a fictional example or enter your own posting.")
+        st.html('<h2 class="section-title">Job posting</h2>')
+        st.caption("Paste an ad or load a fictional example.")
         with st.container(key="examples", horizontal=True, vertical_alignment="center"):
             st.button("Suspicious offer", key="suspicious", on_click=load_posting, args=(SUSPICIOUS_POSTING,))
             st.button("Typical listing", key="typical", on_click=load_posting, args=(TYPICAL_POSTING,))
@@ -74,10 +71,10 @@ def form():
         with st.form("job_posting", border=False, enter_to_submit=False):
             title = st.text_input("Job title", placeholder="e.g. Customer service assistant", key="title")
             description = st.text_area(
-                "Job description", placeholder="Paste the responsibilities and any application instructions…",
-                height=150, key="description",
+                "Job description (required)", placeholder="Paste the job description here",
+                height=128, key="description",
             )
-            with st.expander("Additional listing details", icon=":material/tune:"):
+            with st.expander("Additional listing details"):
                 company_profile = st.text_area("Company profile", height=90, key="company_profile")
                 requirements = st.text_area("Requirements", height=90, key="requirements")
                 benefits = st.text_area("Benefits", height=90, key="benefits")
@@ -91,7 +88,7 @@ def form():
                 questions = st.checkbox("Screening questions", key="has_questions")
 
             submitted = st.form_submit_button(
-                "Analyze posting", type="primary", icon=":material/search:", width="stretch",
+                "Analyze posting", type="primary",
             )
         if submitted and not description.strip():
             st.warning("Enter a job description before scoring.")
@@ -109,7 +106,7 @@ def show_analysis():
         submitted, posting = form()
 
     with result_col, st.container(key="analysis_card"):
-        st.html('<h2 class="card-title">Analysis</h2>')
+        st.html('<h2 class="section-title">Analysis</h2>')
         if submitted:
             st.session_state.pop("last_analysis", None)
             if posting["description"].strip():
@@ -124,38 +121,31 @@ def show_analysis():
                 st.session_state.last_analysis = (title, score)
 
         if "last_analysis" not in st.session_state:
-            st.html(
-                '<div class="empty-result">'
-                '<div class="dial" aria-hidden="true"><div class="dial-inner"><i class="scan-icon"></i></div></div>'
-                '<h3>Ready to analyze</h3>'
-                '<p>Submit a posting to see its ensemble fraud score and how each model scored it.</p>'
-                '</div>'
-            )
-        else:
-            title, score = st.session_state.last_analysis
-            status = "Flagged for review" if score.flagged else "Below the fraud cutoff"
-            tone = "flagged" if score.flagged else "below-cutoff"
-            st.html(
-                f'<div class="scored-result {tone}" role="status">'
-                f'<p class="analyzed-title">{escape(title)}</p>'
-                f'<div class="dial" style="--sweep: {score.ensemble * 360:.3f}deg">'
-                f'<div class="dial-inner"><strong>{score.ensemble:.1%}</strong><span>Ensemble score</span></div></div>'
-                f'<h3 class="result-status">{status}</h3>'
-                f'<p class="cutoff">Decision cutoff {score.threshold:.2%}</p>'
-                '</div>'
-            )
-            st.html('<div class="score-breakdown">'
-                    + score_bar("DistilBERT", score.distilbert)
-                    + score_bar("LightGBM", score.lightgbm)
-                    + '</div>')
-        st.html('<p class="result-note">A model score is one signal. Employer verification is separate.</p>')
+            st.caption("Run an analysis to see the score and review cutoff.")
+            return
 
-
-def score_bar(label, score):
-    return (
-        f'<div class="score-line"><span>{label}</span><strong>{score:.1%}</strong>'
-        f'<div class="bar" aria-hidden="true"><i style="--width:{score:.3%}"></i></div></div>'
-    )
+        title, score = st.session_state.last_analysis
+        flagged = " flagged" if score.flagged else ""
+        status = "Flagged for review" if score.flagged else "Below review cutoff"
+        st.html(
+            f'<div class="result{flagged}" role="status">'
+            f'<p class="analyzed-title">{escape(title)}</p>'
+            f'<h3>{status}</h3>'
+            f'<p class="score-value"><strong>{score.ensemble:.4f}</strong> Ensemble score</p>'
+            '<div class="score-axis" aria-hidden="true">'
+            f'<div class="score-track" style="--score:{score.ensemble:.4%};--cutoff:{score.threshold:.4%}">'
+            '<i class="cutoff-mark"></i><i class="score-mark"></i></div>'
+            '<div class="ticks"><span>0</span><span>0.5</span><span>1</span></div></div>'
+            f'<p class="cutoff"><i aria-hidden="true"></i> Review cutoff <strong>{score.threshold:.4f}</strong></p>'
+            '</div>'
+            '<table class="data-table component-scores"><caption>Individual model scores</caption>'
+            '<thead><tr><th scope="col">Model and inputs</th><th scope="col">Score</th></tr></thead>'
+            '<tbody>'
+            f'<tr><th scope="row">DistilBERT<small>Title and description</small></th><td>{score.distilbert:.4f}</td></tr>'
+            f'<tr><th scope="row">LightGBM<small>Description and listing details</small></th><td>{score.lightgbm:.4f}</td></tr>'
+            '</tbody></table>'
+            '<p class="result-note">Scores run from 0 to 1 and are uncalibrated. Use them to prioritize review.</p>'
+        )
 
 
 def show_evaluation():
@@ -164,14 +154,17 @@ def show_evaluation():
     fp = int(confusion["Netikri aliarmai"])
     fn = int(confusion["Praleisti sukčiai"])
     tp = int(confusion["Pagauti sukčiai"])
-    total = tn + fp + fn + tp
+    fraud_total = tp + fn
+    total = tn + fp + fraud_total
 
     chart_col, counts_col = st.columns([1.37, 1], gap="medium")
     with chart_col, st.container(key="comparison_card"):
-        st.html('<h2 class="card-title">Model comparison</h2>')
-        st.caption(f"Five-fold cross-validation on {total:,} postings. Values show mean ± standard deviation.")
-        metric = st.selectbox("Evaluation metric", METRICS.keys(), key="metric", label_visibility="collapsed")
-        scores = summary.loc[METRICS[metric]]
+        st.html('<h2 class="section-title">Model comparison</h2>')
+        st.caption(f"Five-fold cross-validation on {total:,} postings. Mean ± standard deviation.")
+        metric = st.selectbox("Evaluation metric", METRICS.keys(), key="metric")
+        metric_key, definition = METRICS[metric]
+        st.caption(definition)
+        scores = summary.loc[metric_key]
         chart_rows = []
         for model, value in scores.iloc[::-1].items():
             mean, spread = value.split(" ± ")
@@ -181,20 +174,25 @@ def show_evaluation():
                 f'<div class="bar" aria-hidden="true"><i style="--width:{float(mean):.1f}%"></i></div>'
                 f'<strong>{float(mean):.1f}% <small>± {float(spread):.1f}</small></strong></div>'
             )
-        st.html('<div class="comparison-chart" aria-label="' + escape(metric) + '">'
-                + ''.join(chart_rows) + '</div>')
+        st.html(
+            '<div class="comparison-chart" aria-label="' + escape(metric) + '">'
+            + ''.join(chart_rows)
+            + '<div class="chart-row"><div class="ticks" aria-hidden="true">'
+            '<span>0%</span><span>50%</span><span>100%</span></div></div></div>'
+        )
 
     with counts_col, st.container(key="counts_card"):
-        st.html('<h2 class="card-title">Ensemble outcomes</h2>')
+        st.html('<h2 class="section-title">Ensemble outcomes</h2>')
         st.caption("Predictions pooled across the five test folds.")
         st.html(
-            f'<p class="outcome-lede"><strong>{(tp + fn) / total:.1%}</strong> of postings were fraudulent</p>'
-            '<div class="outcomes">'
-            f'<div><span>Fraudulent ads flagged</span><strong>{tp:,}</strong></div>'
-            f'<div><span>Fraudulent ads missed</span><strong>{fn:,}</strong></div>'
-            f'<div><span>Real ads cleared</span><strong>{tn:,}</strong></div>'
-            f'<div><span>Real ads flagged</span><strong>{fp:,}</strong></div>'
-            '</div>'
+            f'<div class="outcome-lede"><strong>{tp:,} of {fraud_total:,}</strong><span>fraudulent ads flagged</span></div>'
+            '<table class="data-table outcome-table">'
+            '<thead><tr><th scope="col">Actual label</th><th scope="col">Flagged</th>'
+            '<th scope="col">Below cutoff</th></tr></thead><tbody>'
+            f'<tr><th scope="row">Fraudulent</th><td>{tp:,}</td><td class="error-count">{fn:,}</td></tr>'
+            f'<tr><th scope="row">Legitimate</th><td class="error-count">{fp:,}</td><td>{tn:,}</td></tr>'
+            '</tbody></table>'
+            f'<p class="result-note">{fn:,} fraudulent ads were missed and {fp:,} legitimate ads were flagged.</p>'
         )
 
     with st.expander("Full cross-validation metrics"):
@@ -218,9 +216,9 @@ def show_evaluation():
 
 
 def main():
-    st.set_page_config(page_title="JobCheck · Fake job ad detector", page_icon="🔎", layout="wide")
+    st.set_page_config(page_title="JobCheck · Fake job ad detector", layout="wide")
     st.html(ROOT / "style.css")
-    show_hero()
+    show_header()
     detector_tab, evaluation_tab = st.tabs(["Live detector", "Model evaluation"])
     with detector_tab:
         show_analysis()

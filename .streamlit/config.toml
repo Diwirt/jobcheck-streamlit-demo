@@ -1,12 +1,12 @@
 [theme]
 base = "light"
-primaryColor = "#4B42BA"
-backgroundColor = "#F5F6FA"
-secondaryBackgroundColor = "#F3F4F9"
-textColor = "#1C2541"
+primaryColor = "#20594D"
+backgroundColor = "#FBFAF6"
+secondaryBackgroundColor = "#F1F2EC"
+textColor = "#202A26"
 font = "sans serif"
-baseRadius = "medium"
-buttonRadius = "medium"
+baseRadius = "small"
+buttonRadius = "small"
 showWidgetBorder = true
 
 [browser]
